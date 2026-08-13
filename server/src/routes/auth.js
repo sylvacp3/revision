@@ -1,0 +1,11 @@
+import{Router}from'express';import*as service from'../services/authService.js';import{authentifier,exigerAdmin}from'../middleware/auth.js';
+export const authRouter=Router();
+authRouter.post('/connexion',async(q,r,n)=>{try{r.json(await service.connecter(q.body.nom_utilisateur,q.body.mot_de_passe))}catch(e){n(e)}});
+authRouter.post('/inscription',async(q,r,n)=>{try{r.status(201).json(await service.demanderInscription(q.body))}catch(e){n(e)}});
+authRouter.get('/roles-publics',async(_q,r,n)=>{try{r.json(await service.listerRolesPublics())}catch(e){n(e)}});
+authRouter.get('/inscriptions',authentifier,exigerAdmin,async(q,r,n)=>{try{r.json(await service.listerInscriptions())}catch(e){n(e)}});
+authRouter.patch('/inscriptions/:id',authentifier,exigerAdmin,async(q,r,n)=>{try{const i=await service.traiterInscription(q.utilisateur,q.params.id,q.body);i?r.json(i):r.status(404).json({message:'Demande d’inscription introuvable.'})}catch(e){n(e)}});
+authRouter.get('/profil',authentifier,(q,r)=>r.json(q.utilisateur));
+authRouter.post('/deconnexion',authentifier,(q,r)=>{service.deconnecter(q.token);r.status(204).end()});
+authRouter.put('/mot-de-passe',authentifier,async(q,r,n)=>{try{await service.changerMotDePasse(q.utilisateur.id,q.body.ancien,q.body.nouveau);r.json({message:'Mot de passe modifié.'})}catch(e){n(e)}});
+authRouter.put('/profil',authentifier,exigerAdmin,async(q,r,n)=>{try{const p=await service.modifierProfilAdmin(q.utilisateur.id,q.body);if(!p)return r.status(404).json({message:'Profil administrateur introuvable.'});r.json(service.actualiserSession(q.token,p))}catch(e){n(e)}});

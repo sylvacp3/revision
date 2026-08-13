@@ -1,0 +1,13 @@
+import React from 'react';
+import { Download, Printer, BarChart3, PieChart, WalletCards } from 'lucide-react';
+
+export default function Rapports({materiels,maintenances}){
+  const total=materiels.length||1; const statuts=['Disponible','Affecté','En maintenance','Réformé'];
+  const cats=Object.entries(materiels.reduce((a,m)=>({...a,[m.categorie]:(a[m.categorie]||0)+1}),{})).sort((a,b)=>b[1]-a[1]);
+  const valeur=materiels.reduce((s,m)=>s+Number(m.valeur||0)*Number(m.quantite_total||1),0); const cout=maintenances.reduce((s,m)=>s+Number(m.cout||0),0);
+  const exporter=()=>{const entetes=['Référence','Désignation','Catégorie','Marque','Modèle','Statut','Localisation','Quantité totale','Disponible au dépôt','Valeur unitaire'];const lignes=materiels.map(m=>[m.reference,m.designation,m.categorie,m.marque,m.modele,m.statut,m.localisation,m.quantite_total||1,m.quantite_disponible??1,m.valeur]);const csv=[entetes,...lignes].map(l=>l.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(';')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const lien=document.createElement('a');lien.href=URL.createObjectURL(blob);lien.download=`inventaire-dcp-${new Date().toISOString().slice(0,10)}.csv`;lien.click();URL.revokeObjectURL(lien.href)};
+  return <section className="module-page rapport"><div className="module-entete"><div><span className="sur-titre">ANALYSE DU PARC</span><h2>Rapports</h2><p>Indicateurs consolidés et export de l’inventaire.</p></div><div className="boutons-entete"><button className="secondaire" onClick={()=>window.print()}><Printer/>Imprimer</button><button className="primaire" onClick={exporter}><Download/>Exporter CSV</button></div></div>
+    <div className="rapport-kpis"><article><BarChart3/><span>Équipements enregistrés<b>{materiels.length}</b></span></article><article><WalletCards/><span>Valeur totale du parc<b>{valeur.toLocaleString('fr-FR')} Ar</b></span></article><article><PieChart/><span>Coût des maintenances<b>{cout.toLocaleString('fr-FR')} Ar</b></span></article></div>
+    <div className="graphiques"><article><h3>Répartition par statut</h3>{statuts.map(s=>{const n=materiels.filter(m=>m.statut===s).length;return <div className="barre-ligne" key={s}><span>{s}</span><div><i style={{width:`${n/total*100}%`}}/></div><b>{n}</b></div>})}</article><article><h3>Répartition par catégorie</h3>{cats.map(([c,n])=><div className="barre-ligne categorie" key={c}><span>{c}</span><div><i style={{width:`${n/total*100}%`}}/></div><b>{n}</b></div>)}{!cats.length&&<p className="texte-muted">Aucune donnée disponible.</p>}</article></div>
+  </section>;
+}
